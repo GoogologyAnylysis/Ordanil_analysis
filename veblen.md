@@ -13,6 +13,8 @@
 - - $x[n]=x[\text{cof}(x)]$
 - 若$n=\text{cof}(x)$
 - - $x[n]=x$
+- 若$x=0$:
+- - $x[n]=0,\text{cof}(x)=0$
 - 若 $x=a+b$: 
 - -  $x[n]=a+b[n],\text{cof}(x)=\text{cof}(b)$
 - 若 $x=\varphi_a(b)$:
@@ -74,17 +76,19 @@
 1.$T$:
 - $0\in T$
 - $(a,b)\in PT\times T\Rightarrow a+b\in T$
-- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\Rightarrow \varphi(a_L,...,a_0)\in T$
+- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L)(a_j=0))\Rightarrow \varphi(a_{L-1},...,a_0)\in T$
   
 2.$PT\subset T$:
 - $0\in PT$
-- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\Rightarrow \varphi(a_L,...,a_0)\in PT$  
+- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L)(a_j=0))\Rightarrow \varphi(a_L,...,a_0)\in PT$  
   
 3.对于$x[n]:T\cdot On\to T$:
 - 若$n>\text{cof}(x)$:
 - - $x[n]=x[\text{cof}(x)]$
 - 若$n=\text{cof}(x)$
 - - $x[n]=x$
+- 若$x=0$:
+- - $x[n]=0,\text{cof}(x)=0$
 - 若 $x=a+b$: 
 - -  $x[n]=a+b[n],\text{cof}(x)=\text{cof}(b)$
 - 若 $x=\varphi(a)$:
@@ -157,6 +161,6 @@
 
 7.$OT\subset T$
 - $0\in OT$
-- $L\in \mathbb{N},(a_i)_{i\in L}\in OT^L\land \forall i \in L(\varphi(a_{L-1},...,a_0)>a_i) \land \lnot\exists i\in L\forall j\in [L,i](a_j=0) \Rightarrow \varphi(a_{L-1},...,a_0)\in OT$
+- $L\in \mathbb{N},(a_i)_{i\in L}\in OT^L\land \forall i \in L(\varphi(a_{L-1},...,a_0)>a_i) \land \lnot\exists i\in L\forall j\in [i,L)(a_j=0) \Rightarrow \varphi(a_{L-1},...,a_0)\in OT$
 - $a\in OT\Rightarrow \varphi_a(0)\in OT$
 - $(a,b)\in (OT\cap PT\setminus \{0\})\times OT\setminus \{0\}\land a\ge b\Rightarrow a+b\in OT$
