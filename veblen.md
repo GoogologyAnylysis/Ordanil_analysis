@@ -84,7 +84,22 @@
 - $0\in PT$
 - $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L)(a_j=0))\Rightarrow \varphi(a_L,...,a_0)\in PT$  
   
-3.对于$x[n]:T\cdot On\to T$:
+3.辅助记号:
+3.1 $\text{toseq}(A):T^n\to T$：
+- 若 $A=(a_0,...,a_{n-1})$:
+- - $\text{toseq}(A)=\varphi(a_0,...,a_{n-1})$
+3.2 $A\oplus B:T^n\times T^m\to T^{n+m}$
+- - 若 $A=(a_0,...,a_{n-1}),B=(b_0,...,b_{m-1})$:
+- - $A\oplus B=(a_0,...,a_{n-1},b_0,...,b_{m-1})$
+3.3 $\text{SeqLast}(A):T^n\to T$：
+- 若 $A=(a_0,...,a_{n-1})$:
+- - $\text{SeqLast}(A)=a_{n-1}$
+3.4 $\text{SeqLength}(A):T^n\to T$：
+- 若 $A=(a_0,...,a_{n-1})$:
+- - $\text{SeqLength}(A)=n$
+
+
+4.对于$x[n]:T\cdot On\to T$:
 - 若$n>\text{cof}(x)$:
 - - $x[n]=x[\text{cof}(x)]$
 - 若$n=\text{cof}(x)$
@@ -100,18 +115,18 @@
 - - - $x[0]=\varphi(a'),x[n+1]=x[n]+\varphi(a'),\text{cof}(x)=\omega$
 - - 若$\text{cof}(a)\ge\omega$:
 - - - $x[n]=\varphi_{a[n]}(0),\text{cof}(x)=\text{cof}(a)$
-- 若$x=\varphi(a_L,...,a_i,\underbrace{...}_{m个0},a_0),0<i\le L,a_j=0(0<j<i)$:
-- - 若$a_i=a_i'+1$
-- - - 若$a_0=0$:
-- - - - $x[0]=0,x[n+1]=\varphi(a_L,...,a_i',x[n],\underbrace{...}_{m个0}),\text{cof}(x)=\omega$
-- - - 若$a_0=a_0'+1$:
-- - - - $x[0]=\varphi(a_L,...,a_i,...,a_0'),x[n+1]=\varphi(a_L,...,a_i',x[n],a_{i-2},\underbrace{...}_{m个0}),\text{cof}(x)=\omega$
-- - - 若$\text{cof}(a_0)\ge\omega$:
-- - - - $x[n]=\varphi(a_L,...,a_i,\underbrace{...}_{m个0},a_0[n]),\text{cof}(x)=\text{cof}(a)$
-- - 若$\text{cof}(a_i)\ge\omega$:
-- - - $x[n]=\varphi(a_L,...,a_i[n],\underbrace{...}_{m个0},a_0),\text{cof}(x)=\text{cof}(a)$
+- 若 $x=\text{toseq}(A),A=t\opuls (s)\oplus o \oplus (a) ,,\exists n@\mathbb{N}(o=(0)_{i@n})$:
+- - 若 $s=s'+1$
+- - - 若 $a=0$:
+- - - - $x[0]=\text{toseq}(t\opuls (s')\oplus o \oplus (a)),x[n+1]=\text{toseq}(t\opuls (s')\oplus (x[n])\oplus o ),\text{cof}(x)=\omega$
+- - - 若 $a=a'+1$:
+- - - - $x[0]=\text{toseq}(t\opuls (s')\oplus o \oplus (a'))+1,x[n+1]=\text{toseq}(t\opuls (s')\oplus (x[n])\oplus o ),\text{cof}(x)=\omega$
+- - - 若 $\text{cof}(a)\ge\omega$:
+- - - - $x[n]=\text{toseq}(t\opuls (s')\oplus o \oplus (a[n])),\text{cof}(x)=\text{cof}(a)$
+- - 若 $\text{cof}(s)\ge\omega$:
+- - - $x[n]=\text{toseq}(t\opuls (s[n])\oplus o \oplus (a[n])),\text{cof}(x)=\text{cof}(s)$
   
-4.对于$\mathcal{o}(x):T\to On$:
+5.对于$\mathcal{o}(x):T\to On$:
 - 若 $x=0$:
 - - $\mathcal{o}(x)=0$
 - 若 $x=x'+1$,即$\text{cof}(x)=1$:
@@ -119,7 +134,7 @@
 - 若 $\text{cof}(x)\ge\omega$:
 - - $\mathcal{o}(x)[n]=\mathcal{o}(x[n]),\text{cf}(\mathcal{o}(x))=\text{cof}(x),\mathcal{o}(x)=sup\{\mathcal{o}(x)[n]\mid n < cf(\mathcal{o}(x))\}$
   
-5.对于命题$x,y\in PT,x\triangleright y$：
+6.对于命题$x,y\in PT,x\triangleright y$：
 - 若 $x=0$:
 - - $\nvdash x\triangleright y$
 - 若 $y=0,x\neq 0$:
@@ -133,7 +148,7 @@
 - - - 若$x_{L_x}= y_{L_y}$:
 - - - - $\vdash x\triangleright y \leftrightarrow \exists i (\forall j\in L_x\setminus i(x_j=y_j)\land x_i>y_i)$
 
-6.对于命题$x,y\in T,x> y$：
+7.对于命题$x,y\in T,x> y$：
 - 若 $x=0$:
 - - $\nvdash x> y$
 - 若 $y=0\land x\ne 0$:
@@ -160,10 +175,10 @@
 - - - - 令 $f(h)=\varphi(\underbrace{a_{L_1},...,a_i,h,0...,}_{L_1})\land \lnot \exists n\in i (\forall j \in [L_1,i] (a_j<y)),y \triangleright f(0)$
 - - - - $\vdash x> y \leftrightarrow x>f(y) $
 
-6.以此定义 $ <,\le,\ge,=$
+8.以此定义 $ <,\le,\ge,=$
 
 
-7.$OT\subset T$
+9.$OT\subset T$
 - $0\in OT$
 - $L\in \mathbb{N},(a_i)_{i\in L}\in OT^L\land \forall i \in L(\varphi(a_{L-1},...,a_0)>a_i) \land \lnot\exists i\in L\forall j\in [i,L)(a_j=0) \Rightarrow \varphi(a_{L-1},...,a_0)\in OT$
 - $a\in OT\Rightarrow \varphi_a(0)\in OT$
