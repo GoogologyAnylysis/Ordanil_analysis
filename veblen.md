@@ -78,11 +78,11 @@
 1.$T$:
 - $0\in T$
 - $(a,b)\in PT\times T\Rightarrow a+b\in T$
-- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L)(a_j=0))\Rightarrow \varphi(a_{L-1},...,a_0)\in T$
+- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L](a_j=0))\Rightarrow \varphi(a_{L},...,a_0)\in T$
   
 2.$PT\subset T$:
 - $0\in PT$
-- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L)(a_j=0))\Rightarrow \varphi(a_L,...,a_0)\in PT$  
+- $(a_i)_{i\in L\in \mathbb{N}}\in T^{L+1}\land \lnot\exists i\in L(\forall j \in [i,L](a_j=0))\Rightarrow \varphi(a_L,...,a_0)\in PT$  
   
 3.辅助记号:
 3.1 $\text{toseq}(A):T^n\to T$：
