@@ -47,6 +47,8 @@
 5.对于命题$x,y\in T,x> y$：
 - 若 $x=0$:
 - - $\nvdash x> y$
+- 若 $y=0\land x\ne 0$:
+- - $\vdash x> y$
 - 若 $x = a + b,y = c + d$:
 - - 若 $a > c$
 - - - $\vdash x > y$
@@ -134,6 +136,8 @@
 6.对于命题$x,y\in T,x> y$：
 - 若 $x=0$:
 - - $\nvdash x> y$
+- 若 $y=0\land x\ne 0$:
+- - $\vdash x> y$
 - 若 $x = a + b,y = c + d$:
 - - 若 $a > c$
 - - - $\vdash x > y$
