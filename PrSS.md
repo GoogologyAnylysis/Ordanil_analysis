@@ -16,3 +16,4 @@ Limit=Exp\setminus (Succ\cup Zero)\\
 a[0]=\{a_i\}_{i\in len(a)\setminus0}\oplus(a_{len(a)}-1)\\
 a[n+1]=a[n]\oplus\{a_i\}_{i\in len(a)\setminus n}\oplus(a_{len(a)}-1),\exist n \in len(a)(n-min\Set{i\mid a_{len(a)}>a_{len(a)-i}})
 $$
+
