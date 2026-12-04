@@ -1,0 +1,145 @@
+\documentclass[UTF8]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}  
+\usepackage{longtable}
+\usepackage{array}
+% 自定义命令
+\newcommand{\s}{\sigma}
+\newcommand{\p}[1][]{\psi_{#1}}
+\newcommand{\W}{\Omega}
+\newcommand{\w}{\omega}
+\renewcommand{\t}{\theta}
+\renewcommand{\a}{\alpha}
+\newcommand{\e}{\varepsilon}
+\newcommand{\pW}[1][]{\psi_{\Omega\ifx&#1&\else_{#1}\fi}}
+\newcommand{\pa}[1][]{\psi_{\alpha\ifx&#1&\else_{#1}\fi}}
+\newcommand{\pS}[1][]{\psi_{S\ifx&#1&\else_{#1}\fi}}
+\newcommand{\psS}[1][]{\psi_{\s S\ifx&#1&\else_{#1}\fi}}
+\newcommand{\pssS}[1][]{\psi_{\s\s S\ifx&#1&\else_{#1}\fi}}
+
+\title{POCN vs-nre-bms}
+\author{no-name5844}
+\begin{document}
+\maketitle
+\newpage
+
+% 使用 gather* 替代 align，避免对齐问题
+\begin{gather*}
+  \text{重定义}\\
+  \pa(0)=\W_2\\
+  \pS(0)=\a
+\end{gather*}
+\newpage
+% 关键修改：列格式改为数学模式 *{3}{>{$}c<{$}}
+\begin{longtable}{*{3}{>{$}c<{$}}}
+  \caption{POCN vs nre-bms}\\
+  \toprule
+  \text{POCN} & \text{nre-bms} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \text{POCN} & \text{nre-bms} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \bottomrule
+  \endlastfoot
+  1 & 1 \\
+  2 & 1,1\\
+  3 & 1,1,1\\
+  \w & 1,2\\
+  \w^2 & 1,2,2\\
+  \w^3 & 1,2,2,2\\
+  \w^\w & 1,2,3\\
+  \pW(\W) & 1,21\\
+  \pW(\W_\w) & 1,211\\
+  \dots \\
+  \W\cdot\w=\pW[2](0)& 11\\
+  \W\cdot 2 & 11,11\\
+  \W\cdot \w=\pW[2](1) & 11,2\\
+  \W\cdot \w^2=\pW[2](2) & 11,2,2\\
+  \pW[2](\pW[2](0))& 11,21\\
+  \pW[2](\W_2)& 11,22\\
+  \pW[2](\W_\w)& 11,221\\
+  \W_2=\pa(0)& 111\\
+  \pa(\pa(0))& 111,211\\
+  \pa(\pa(\pa(0)))& 111,211,311\\
+  \pa(\a)& 111,22\\
+  \pa(\a+\pa(0))& 111,22,211\\
+  \pa(\a+\pa(\a))& 111,22,211,32\\
+  \pa(\a+\pa(\a+\pa(0)))& 111,22,211,32,311\\
+  \pa(\a\cdot 2)& 111,22,22\\
+  \pa(\a\cdot\w)& 111,22,3\\
+  \pa(\a\cdot\pa(0))&111,22,311\\
+  \pa(\a\cdot\pa(\a))&111,22,311,42\\
+  \pa(\a^2)& 111,22,32\\
+  \pa(\W_{\a+1})&111,221\\
+  \pa(\W_{\a+1}+\pa(\W_{\a+1}))&111,221,211,321\\   % 
+  \pa(\W_{\a+1}+\a)&111,221,22\\
+  \pa(\W_{\a+1}\cdot 2)&111,221,221\\
+  \pa(\W_{\a+1}\cdot \w)&111,221,3\\
+  \pa(\W_{\a+1}\cdot \a)&111,221,32\\
+  \pa(\W_{\a+1}^2)&111,221,321\\
+  \pa(\e_{\W_{\a+1}})=\pa(\a_2)&111,221,33\\       
+  \pa(\a_2+\pa[2](\a_2))&111,221,33,221,33\\ 
+  \pa(\a_2+\pa[2](\a_2+1))&111,221,33,3\\ 
+  \pa(\a_2+\pa[2](\a_2+\pa[2](0)))&111,221,33,321\\ 
+  \pa(\a_2+\pa[2](\a_2+\pa[2](\a_2)))&111,221,33,321,43\\ 
+  \pa(\a_2\cdot2)&111,221,33,33\\
+  \pa(\a_2\cdot\w)&111,221,33,4\\
+  \pa(\a_2\cdot\pa(0))&111,221,33,411\\
+  \pa(\a_2\cdot\a)&111,221,33,42\\
+  \pa(\a_2^2)&111,221,33,43\\
+  \pa(\pa[3](0))&111,221,331\\
+  \pa(\a_\w)&111,222\\
+  \pa(\a_\w+\pa[2](0))&111,222,221\\
+  \pa(\a_\w+\pa[2](\a_2))&111,222,221,33\\
+  \pa(\a_\w+\pa[2](\pa[3](0)))&111,222,221,331\\
+  \pa(\a_\w+\pa[2](\a_\w))&111,222,221,332\\
+  \pa(\a_\w+\a_2)&111,222,221,332,33\\
+  \pa(\a_\w\cdot2)&111,222,222\\
+  \pa(\a_\w\cdot\a)&111,222,32\\
+  \pa(\a_\w\cdot\a+\pa[2]())&111,222,32,221\\
+  \pa(\a_\w\cdot\a+\pa[2](\a_2))&111,222,32,221,33\\
+  \pa(\a_\w\cdot\a+\pa[2](\a_\w))&111,222,32,221,332\\
+  \pa(\a_\w\cdot\a+\pa[2](\a_\w\cdot\a))&111,222,32,221,332,42\\
+  \pa(\a_\w\cdot\a+\a_\w)&111,222,32,221,332,42,332\\
+  \pa(\a_\w\cdot\a_2)&111,222,32,221,332,43\\
+  \pa(\a_\w^2)&111,222,32,222\\
+  \pa(\pa[\a_\w+1](0))&111,222,321\\
+  \pa(\a_{\w+1})&111,222,321,43\\
+  \pa(\a_{\w\cdot2})&111,222,321,432\\
+  \pa(\a_{\w^2})&111,222,322\\
+  \pa(\a_{\w^2\cdot2})&111,222,322,321,432,532\\
+  \pa(\a_{\a})&111,222,322,42\\
+  \pa(\a_{\a_{\dots}})&111,222,322,42,3\\
+  \dots&\dots\\
+  \a&1111\\
+  \a^2&1111,2111\\
+  \pS(S)&1111,22\\
+  \pS(\W_{S+1})&1111,221\\
+  \pS(\a_{S+1})&1111,2211\\
+  \pS(\S_2)&1111,2211,33\\
+  \pS(\S_\w)&1111,222\\
+  \pS(\s S)=\beta&1111,2221\\
+  \pS(\s S\w)&1111,2221,3\\
+  \pS(\s S\cdot S)&1111,2221,32\\
+  \pS(\s S\cdot S_\w)&1111,2221,32,222\\
+  \pS(\s S^2)&1111,2221,32,2221\\
+  \pS(\W_{\s S+1})&1111,2221,321\\
+  \pS(\a_{\s S+1})&1111,2221,3211\\    
+  \pS(\pssS(S_{\s\s S+1}))&1111,2221,33\\
+  \pS(\pssS(S_{\s\s S+1}+\W_{\s\s S+1}))&1111,2221,331\\
+  \pS(\pssS(S_{\s\s S+1}+\a_{\s\s S+1}))&1111,2221,3311\\
+  \pS(\pssS(S_{\s\s S+1}\cdot\w))&1111,2221,332\\
+  \pS(\pssS(\s S_{\s\s S+1}))&1111,2221,3321\\
+  \pS(\pssS(\s S_{\s\s S+1}\cdot \w))&1111,2221,3321,4\\
+  \pS(\pssS(\s\s S_\w))&1111,2221,333\\
+  \pS(\s\s S)&1111,2221,3331\\
+  \pS(\s^\w S)&1111,2222\\
+
+  \bottomrule
+\end{longtable}
+
+\end{document}

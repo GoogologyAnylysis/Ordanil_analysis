@@ -2,35 +2,37 @@
 ## 1.定义
 ### 1.1 二元版本
 1.$T$:
-- $0\in T$
-- $(a,b)\in PT\times T\Rightarrow a+b\in T$
-- $(a,b)\in T^2\Rightarrow \varphi_a(b)\in T$
+-  $0\in T$
+-  $(a,b)\in PT\times T\Rightarrow a+b\in T$
+-  $(a,b)\in T^2\Rightarrow \varphi_a(b)\in T$
+
 2.$PT\subset T$:
-- $0\in PT$
-- $(a,b)\in T\Rightarrow \varphi_a(b)\in PT$
-3.对于$x[n]:T\cdot On\to T$:
-- 若$n>\text{cof}(x)$:
+-  $0\in PT$
+-  $(a,b)\in T\Rightarrow \varphi_a(b)\in PT $
+
+3.对于 $x[n]:T\cdot On\to T$:
+- 若 $n>\text{cof}(x)$:
 - - $x[n]=x[\text{cof}(x)]$
-- 若$n=\text{cof}(x)$
+- 若 $n=\text{cof}(x)$
 - - $x[n]=x$
-- 若$x=0$:
+- 若 $x=0$:
 - - $x[n]=0,\text{cof}(x)=0$
 - 若 $x=a+b$: 
 - -  $x[n]=a+b[n],\text{cof}(x)=\text{cof}(b)$
 - 若 $x=\varphi_a(b)$:
-- - 若$a=0$:
-- - - 若$b=0$:
-- - - - $x[n]=n,\text{cof}(x)=1$,记$1=\varphi_0(0)$
-- - - 若$b=b'+1$,即$\text{cof}(b)=1$:
+- - 若 $a=0$:
+- - - 若 $b=0$:
+- - - - $x[n]=n,\text{cof}(x)=1$,记 $1=\varphi_0(0)$
+- - - 若 $b=b'+1$,即$\text{cof}(b)=1$:
 - - - - $x[0]=\varphi_a(b'),x[n+1]=x[n]+\varphi_a(b'),\text{cof}(x)=\omega$
-- - 若$a=a'+1$:
-- - - 若$b=0$:
+- - 若 $a=a'+1$:
+- - - 若 $b=0$:
 - - - - $x[0]=\varphi_{a'}(0),x[n+1]=\varphi_{a'}(x[n]),\text{cof}(x)=\omega$
-- - - 若$b=b'+1$,即$\text{cof}(b)=1$:
+- - - 若 $b=b'+1$,即 $\text{cof}(b)=1$:
 - - - - $x[0]=\varphi_{a}(b')+1,x[n+1]=\varphi_{a'}(x[n]),\text{cof}(x)=\omega$
-- - 若$\text{cof}(b)\ge\omega$:
+- - 若 $\text{cof}(b)\ge\omega$:
 - - - $x[n]=\varphi_{a}(b[n]),\text{cof}(x)=\text{cof}(b)$
-- - 若$\text{cof}(a)\ge\omega$:
+- - 若 $\text{cof}(a)\ge\omega$:
 - - - $x[n]=\varphi_{a[n]}(b),\text{cof}(x)=\text{cof}(a)$
   
 4.对于$\mathcal{o}(x):T\to On$:
