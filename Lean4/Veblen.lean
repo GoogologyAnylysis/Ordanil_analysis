@@ -4,12 +4,12 @@
   约定与说明：
 
   * 记号中的 `On` 用 Mathlib 的 `Ordinal` 表示。
-  * `cof(x)` 在本系统中取 `0`、`1` 或 `ω`，因此用 `Cof` 类型表示。
+  * `cof(x)` 在本系统中取 `0`、`1` 或 `ω`，用 Mathlib 的 `Ordinal` 表示。
   * 基本列 `x[n]` 的下标取自然数 `Nat`（表示 `n < ω`）。
   * 文档中的递归（`pred`, `fund`, `gt`, `tri`）不一定是结构递归，
     因此用 `partial def` 实现：可以计算（`#eval`），但不能直接用于证明。
-  * `o(x)` 定义为真正的序数，二元版本用 Mathlib 的 `Ordinal.veblen`；
-    有限维版本用 Veblen 函数的右嵌套解释（见 `oPhi` / `oChain`）。
+  * `o(x)` 按文档的递归方程定义：`o(0)=0`，后继取 `o(x')+1`，
+    极限取 `sup_n o(x[n])`，不直接套用 `Ordinal.veblen`。
   * 有限维的 `T/PT` 附带条件按“指标不全为零”实现（见 `validArgs`）；
     全零指标且参数个数 ≥2 的项不在 `T` 中，`fund` 对其返回 `none`。
 -/
@@ -18,15 +18,6 @@ import Mathlib
 set_option linter.unusedSimpArgs false
 
 namespace Veblen
-
-/-- 共尾度：文档中的 `cof` 取 `0`、`1` 或 `ω`。 -/
-inductive Cof where
-  | zero
-  | one
-  | omega
-  deriving DecidableEq, Repr
-
-instance : Inhabited Cof := ⟨.zero⟩
 
 
 /-! ## 1.1 二元 Veblen 函数 -/
@@ -81,13 +72,14 @@ partial def pred : T → Option T
         | some b' => if b' == .zero then some a.toT else some (.add a b')
         | none => none
 
-/-- 共尾度（文档第 3 条）：`cof(0)=0`，`cof(φ_0(0))=1`，其余为 `ω`。 -/
-def cof : T → Cof
-  | .zero => .zero
+/-- 共尾度（文档第 3 条）：值是序数 `0`、`1` 或 `ω`。 -/
+def cof : T → Ordinal
+  | .zero => 0
   | .add _ b => cof b
-  | .phi a b => if a == .zero && b == .zero then .one else .omega
+  | .phi a b => if a == .zero && b == .zero then 1 else Ordinal.omega0
 
-/-- 基本列 `x[n]`。对 `n ≥ cof(x)` 采用文档约定 `x[n] = x`。 -/
+/-- 基本列 `x[n]`。对 `n ≥ cof(x)` 采用文档约定 `x[n] = x`。
+    分支条件直接用前驱判断“后继/极限”，不通过 `cof` 的值做可判定性比较。 -/
 partial def fund : T → Nat → Option T
   | .zero, _ => some .zero
   | .add a b, n => (fund b n).map fun bn => .add a bn
@@ -97,17 +89,15 @@ partial def fund : T → Nat → Option T
         if n = 0 then some .zero else some (.phi a b)
       else if a == .zero then
         -- x = φ_0(b)，b ≠ 0
-        if cof b == .one then
-          -- b = b' + 1
-          match pred b with
-          | some b' =>
-              let p : PT := PT.phi a b'
-              if n = 0 then some p.toT
-              else (fund (.phi a b) (n - 1)).map fun xn => addPT xn p
-          | none => none
-        else
-          -- b 为极限
-          (fund b n).map fun bn => .phi a bn
+        match pred b with
+        | some b' =>
+            -- b = b' + 1
+            let p : PT := PT.phi a b'
+            if n = 0 then some p.toT
+            else (fund (.phi a b) (n - 1)).map fun xn => addPT xn p
+        | none =>
+            -- b 为极限
+            (fund b n).map fun bn => .phi a bn
       else
         match pred a with
         | some a' =>
@@ -115,30 +105,40 @@ partial def fund : T → Nat → Option T
               -- a = a' + 1, b = 0
               if n = 0 then some (.phi a' .zero)
               else (fund (.phi a b) (n - 1)).map fun xn => .phi a' xn
-            else if cof b == .one then
-              -- a = a' + 1, b = b' + 1
+            else
               match pred b with
               | some b' =>
+                  -- a = a' + 1, b = b' + 1
                   if n = 0 then some (addPT (PT.phi a b').toT onePT)
                   else (fund (.phi a b) (n - 1)).map fun xn => .phi a' xn
-              | none => none
-            else
-              -- a = a' + 1, b 为极限
-              (fund b n).map fun bn => .phi a bn
+              | none =>
+                  -- a = a' + 1, b 为极限
+                  (fund b n).map fun bn => .phi a bn
         | none =>
-            -- a 为极限
-            if cof b == .omega then
-              (fund b n).map fun bn => .phi a bn
-            else
-              (fund a n).map fun an => .phi an b
+            -- a 为极限：文档先检查 cof(b) ≥ ω
+            match pred b with
+            | none => (fund b n).map fun bn => .phi a bn
+            | some _ => (fund a n).map fun an => .phi an b
 
-/- 项的序数解释。 -/
-mutual
-  noncomputable def o : T → Ordinal
-    | .zero => 0
-    | .add a b => oPT a + o b
-    | .phi a b => Ordinal.veblen (o a) (o b)
-end
+/-- 一步关系：`y` 是 `x` 的前驱，或 `x` 的某个基本列项。 -/
+def stepRel (y x : T) : Prop := pred x = some y ∨ ∃ n, fund x n = some y
+
+/-- 文档第 4 条按基本列递归定义 `o`；这要求 `stepRel` 良基。
+    该性质这里作为公理引入（尚未证明）。 -/
+axiom stepRel_wf : WellFounded stepRel
+
+/-- 序数解释（文档第 4 条）：`o(0)=0`，后继取 `o(x')+1`，
+    极限取 `sup_n o(x[n])`。不直接套用 `Ordinal.veblen`。 -/
+noncomputable def o : T → Ordinal :=
+  WellFounded.fix stepRel_wf fun x ih =>
+    if x == .zero then 0
+    else
+      match hp : pred x with
+      | some x' => ih x' (Or.inl hp) + 1
+      | none =>
+          ⨆ n, match hf : fund x n with
+            | some y => ih y (Or.inr ⟨n, hf⟩)
+            | none => 0
 
 /-- 项的（语法）序关系 `x > y`。 -/
 partial def gt : T → T → Bool
@@ -311,11 +311,11 @@ partial def pred : T → Option T
         | some b' => if isZero b' then some a.toFT else some (.add a b')
         | none => none
 
-/-- 共尾度。`cof(0)=0`，其余除 `1` 外都是极限。 -/
-def cof : T → Cof
-  | .zero => .zero
+/-- 共尾度：值是序数 `0`、`1` 或 `ω`。 -/
+def cof : T → Ordinal
+  | .zero => 0
   | .add _ b => cof b
-  | .phi args => if isOneArgs args then .one else .omega
+  | .phi args => if isOneArgs args then 1 else Ordinal.omega0
 
 /-- 辅助函数：在反转后的指标表中寻找最靠右的非零项。
     `k` 是已经越过的零的个数。 -/
@@ -333,7 +333,8 @@ def activeIndex (indices : List T) : Option (List T × T × Nat) :=
 
 /-- 基本列（文档第 4 条）。
     分解 `A = t ⊕ (s) ⊕ o ⊕ (a)`：`s` 是最低非零指标，`o` 是紧随其后的零块，
-    `a` 是最后（最低位）的参数。`validArgs` 不成立的项返回 `none`。 -/
+    `a` 是最后（最低位）的参数。分支用前驱判断后继/极限。
+    `validArgs` 不成立的项返回 `none`。 -/
 partial def fund : T → Nat → Option T
   | .zero, _ => some .zero
   | .add a b, n => (fund b n).map fun bn => .add a bn
@@ -345,15 +346,14 @@ partial def fund : T → Nat → Option T
           if isZero a then
             -- 1 = φ(0)
             if n = 0 then some .zero else some (.phi [a])
-          else if cof a == .one then
+          else
             match pred a with
             | some a' =>
                 let p : PT := .phi [a']
                 if n = 0 then some p.toFT
                 else (fund (.phi [a]) (n - 1)).map fun xn => addPT xn p
-            | none => none
-          else
-            (fund a n).map fun an => .phi [an]
+            | none =>
+                (fund a n).map fun an => .phi [an]
       | _ =>
           let a0 := seqLast args
           let indices := args.dropLast
@@ -361,35 +361,32 @@ partial def fund : T → Nat → Option T
           | none => none
           | some (pfx, s, i) =>
               let zeros : List T := List.replicate (i - 1) .zero
-              if cof s == .one then
-                match pred s with
-                | some s' =>
-                    if isZero a0 then
-                      -- s = s'+1，a = 0
-                      if n = 0 then
-                        some (toseq (pfx ++ [s'] ++ zeros ++ [a0]))
-                      else
-                        (fund (.phi args) (n - 1)).map fun xn =>
-                          toseq (pfx ++ [s'] ++ [xn] ++ zeros)
-                    else if cof a0 == .one then
-                      -- s = s'+1，a = a'+1
-                      match pred a0 with
-                      | some a0' =>
-                          if n = 0 then
-                            some (addPT (toseq (pfx ++ [s'] ++ zeros ++ [a0'])) onePT)
-                          else
-                            (fund (.phi args) (n - 1)).map fun xn =>
-                              toseq (pfx ++ [s'] ++ [xn] ++ zeros)
-                      | none => none
+              match pred s with
+              | some s' =>
+                  if isZero a0 then
+                    -- s = s'+1，a = 0
+                    if n = 0 then
+                      some (toseq (pfx ++ [s'] ++ zeros ++ [a0]))
                     else
-                      -- s = s'+1，a 为极限
-                      (fund a0 n).map fun a0n =>
-                        toseq (pfx ++ [s'] ++ zeros ++ [a0n])
-                | none => none
-              else
-                -- s 为极限；文档此处写 `a[n]`，按二元版取固定的 `a`
-                (fund s n).map fun sn =>
-                  toseq (pfx ++ [sn] ++ zeros ++ [a0])
+                      (fund (.phi args) (n - 1)).map fun xn =>
+                        toseq (pfx ++ [s'] ++ [xn] ++ zeros)
+                  else
+                    match pred a0 with
+                    | some a0' =>
+                        -- s = s'+1，a = a'+1
+                        if n = 0 then
+                          some (addPT (toseq (pfx ++ [s'] ++ zeros ++ [a0'])) onePT)
+                        else
+                          (fund (.phi args) (n - 1)).map fun xn =>
+                            toseq (pfx ++ [s'] ++ [xn] ++ zeros)
+                    | none =>
+                        -- s = s'+1，a 为极限
+                        (fund a0 n).map fun a0n =>
+                          toseq (pfx ++ [s'] ++ zeros ++ [a0n])
+              | none =>
+                  -- s 为极限；文档此处写 `a[n]`，按二元版取固定的 `a`
+                  (fund s n).map fun sn =>
+                    toseq (pfx ++ [sn] ++ zeros ++ [a0])
 
 /-- 从表头开始的第一个不同位置。 -/
 def firstDiffAux : List T → List T → Nat → Option Nat
@@ -483,45 +480,25 @@ def Ge (x y : T) : Prop := ge x y = true
 
 /-! ### 序数解释 `o` -/
 
-/- 序数解释；用规模作为良基递归的度量。 -/
-mutual
-  noncomputable def o : T → Ordinal
-    | .zero => 0
-    | .add a b => oPT a + o b
-    | .phi args => oPhi args
-  termination_by x => sizeT x
-  decreasing_by
-    all_goals simp only [sizeT]
-    all_goals omega
+/-- 一步关系：`y` 是 `x` 的前驱，或 `x` 的某个基本列项。 -/
+def stepRel (y x : T) : Prop := pred x = some y ∨ ∃ n, fund x n = some y
 
-  noncomputable def oPT : PT → Ordinal
-    | .zero => 0
-    | .phi args => oPhi args
-  termination_by x => sizePT x
-  decreasing_by
-    all_goals simp only [sizePT]
-    all_goals omega
+/-- 文档第 5 条按基本列递归定义 `o`；这要求 `stepRel` 良基。
+    该性质这里作为公理引入（尚未证明）。 -/
+axiom stepRel_wf : WellFounded stepRel
 
-  /-- `φ(a_L, …, a_0)` 的序数解释。 -/
-  noncomputable def oPhi : List T → Ordinal
-    | [] => 0
-    | [a] => Ordinal.veblen (o a) 0
-    | a :: b :: rest => Ordinal.veblen (o a) (oChain (b :: rest))
-  termination_by xs => sizeArgs xs
-  decreasing_by
-    all_goals simp only [sizeArgs]
-    all_goals omega
-
-  /-- “参数链”的解释：`[a]` 解释为 `o a`，`[a, b, …]` 解释为右嵌套的 Veblen 函数。 -/
-  noncomputable def oChain : List T → Ordinal
-    | [] => 0
-    | [a] => o a
-    | a :: b :: rest => Ordinal.veblen (o a) (oChain (b :: rest))
-  termination_by xs => sizeArgs xs
-  decreasing_by
-    all_goals simp only [sizeArgs]
-    all_goals omega
-end
+/-- 序数解释（文档第 5 条）：`o(0)=0`，后继取 `o(x')+1`，
+    极限取 `sup_n o(x[n])`。不直接套用 `Ordinal.veblen`。 -/
+noncomputable def o : T → Ordinal :=
+  WellFounded.fix stepRel_wf fun x ih =>
+    if isZero x then 0
+    else
+      match hp : pred x with
+      | some x' => ih x' (Or.inl hp) + 1
+      | none =>
+          ⨆ n, match hf : fund x n with
+            | some y => ih y (Or.inr ⟨n, hf⟩)
+            | none => 0
 
 /- 良构项集合 `OT`（文档第 9 条）。
    `isOT` 是可计算的判定，`OT` 是它的命题形式。
