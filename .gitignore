@@ -16,7 +16,7 @@ Lean4/.lake/build/ir/Googology.setup.json
 Lean4/.lake/build/ir/Googology.c
 *.7z
 temp/
-Lean4/
+.lake/
 .vscode/
 node_modules/
 tmp/
