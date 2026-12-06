@@ -4,20 +4,29 @@
   约定与说明：
 
   * 记号中的 `On` 用 Mathlib 的 `Ordinal` 表示。
-  * `cof(x)` 在本系统中只取 `1` 或 `ω`，因此用 `Cof` 类型表示。
+  * `cof(x)` 在本系统中取 `0`、`1` 或 `ω`，因此用 `Cof` 类型表示。
   * 基本列 `x[n]` 的下标取自然数 `Nat`（表示 `n < ω`）。
   * 文档中的递归（`pred`, `fund`, `gt`, `tri`）不一定是结构递归，
     因此用 `partial def` 实现：可以计算（`#eval`），但不能直接用于证明。
   * `o(x)` 定义为真正的序数，二元版本用 Mathlib 的 `Ordinal.veblen`；
     有限维版本用 Veblen 函数的右嵌套解释（见 `oPhi` / `oChain`）。
-  * 文档未明确给出的情形（例如有限维版本中指标全为 0 但参数非 0 的基本列）
-    返回 `none`，相关位置有注释说明。
+  * 有限维的 `T/PT` 附带条件按“指标不全为零”实现（见 `validArgs`）；
+    全零指标且参数个数 ≥2 的项不在 `T` 中，`fund` 对其返回 `none`。
 -/
 import Mathlib
 
 set_option linter.unusedSimpArgs false
 
 namespace Veblen
+
+/-- 共尾度：文档中的 `cof` 取 `0`、`1` 或 `ω`。 -/
+inductive Cof where
+  | zero
+  | one
+  | omega
+  deriving DecidableEq, Repr
+
+instance : Inhabited Cof := ⟨.zero⟩
 
 
 /-! ## 1.1 二元 Veblen 函数 -/
@@ -72,15 +81,15 @@ partial def pred : T → Option T
         | some b' => if b' == .zero then some a.toT else some (.add a b')
         | none => none
 
-/-- 共尾度。 -/
-def cof : T → Ordinal
-  | .zero => Ordinal.one
+/-- 共尾度（文档第 3 条）：`cof(0)=0`，`cof(φ_0(0))=1`，其余为 `ω`。 -/
+def cof : T → Cof
+  | .zero => .zero
   | .add _ b => cof b
-  | .phi a b => if a == .zero && b == .zero then Ordinal.omega else Ordinal.one
+  | .phi a b => if a == .zero && b == .zero then .one else .omega
 
 /-- 基本列 `x[n]`。对 `n ≥ cof(x)` 采用文档约定 `x[n] = x`。 -/
 partial def fund : T → Nat → Option T
-  | .zero, n => if n = 0 then none else some .zero
+  | .zero, _ => some .zero
   | .add a b, n => (fund b n).map fun bn => .add a bn
   | .phi a b, n =>
       if a == .zero && b == .zero then
@@ -204,6 +213,12 @@ def PT.toFT : PT → T
 
 instance : Coe PT T := ⟨PT.toFT⟩
 
+/-- `1 = φ(0)`。 -/
+def onePT : PT := .phi [.zero]
+
+/-- `1 = φ(0)`。 -/
+def one : T := onePT.toFT
+
 /- 项的规模，用于良基递归。 -/
 mutual
   def sizeT : T → Nat
@@ -261,6 +276,24 @@ def allZero (args : List T) : Bool := args.all isZero
 def isOneArgs (args : List T) : Bool :=
   allZero args && (args.length == 1 || args.length == 2)
 
+/-- 文档 `T/PT` 的附带条件。按分解 `A = t ⊕ (s) ⊕ o ⊕ (a)` 的存在性理解：
+    一元 `φ(a) = φ_a(0)` 一律允许；参数个数 ≥2 时指标（`dropLast`）不能全为 0。 -/
+def validArgs (args : List T) : Bool :=
+  !args.isEmpty && (args.length == 1 || (args.dropLast).any fun t => !isZero t)
+
+/-- 文档 3.1：`toseq(a_0, …, a_{n-1}) = φ(a_0, …, a_{n-1})`。
+    本文件中列表按文档书写顺序存放：表头是最高指标，表尾是参数。 -/
+def toseq (A : List T) : T := .phi A
+
+/-- 文档 3.2：序列拼接。 -/
+def oplus (A B : List T) : List T := A ++ B
+
+/-- 文档 3.3：取序列最后一项。 -/
+def seqLast (A : List T) : T := (A.getLast?).getD .zero
+
+/-- 文档 3.4：序列长度。 -/
+def seqLength (A : List T) : Nat := A.length
+
 /-- 在项 `x` 的最右端追加主项 `p`。 -/
 def addPT : T → PT → T
   | .zero, p => p.toFT
@@ -278,9 +311,9 @@ partial def pred : T → Option T
         | some b' => if isZero b' then some a.toFT else some (.add a b')
         | none => none
 
-/-- 共尾度。有限维情形下除 `1` 以外都是极限。 -/
+/-- 共尾度。`cof(0)=0`，其余除 `1` 外都是极限。 -/
 def cof : T → Cof
-  | .zero => .one
+  | .zero => .zero
   | .add _ b => cof b
   | .phi args => if isOneArgs args then .one else .omega
 
@@ -298,9 +331,11 @@ def activeIndexAux : List T → Nat → Option (List T × T × Nat)
 def activeIndex (indices : List T) : Option (List T × T × Nat) :=
   activeIndexAux indices.reverse 0
 
-/-- 基本列。文档未覆盖的情形（全零指标且参数非 0）返回 `none`。 -/
+/-- 基本列（文档第 4 条）。
+    分解 `A = t ⊕ (s) ⊕ o ⊕ (a)`：`s` 是最低非零指标，`o` 是紧随其后的零块，
+    `a` 是最后（最低位）的参数。`validArgs` 不成立的项返回 `none`。 -/
 partial def fund : T → Nat → Option T
-  | .zero, n => if n = 0 then none else some .zero
+  | .zero, _ => some .zero
   | .add a b, n => (fund b n).map fun bn => .add a bn
   | .phi args, n =>
       match args with
@@ -308,6 +343,7 @@ partial def fund : T → Nat → Option T
       | [a] =>
           -- φ(a) = φ_a(0)
           if isZero a then
+            -- 1 = φ(0)
             if n = 0 then some .zero else some (.phi [a])
           else if cof a == .one then
             match pred a with
@@ -319,106 +355,116 @@ partial def fund : T → Nat → Option T
           else
             (fund a n).map fun an => .phi [an]
       | _ =>
+          let a0 := seqLast args
           let indices := args.dropLast
-          let a0 := (args.getLast?).getD .zero
           match activeIndex indices with
-          | none =>
-              -- 指标全为 0
-              if isZero a0 then
-                if n = 0 then some .zero else some (.phi args)
-              else
-                none
-          | some (pfx, ai, i) =>
+          | none => none
+          | some (pfx, s, i) =>
               let zeros : List T := List.replicate (i - 1) .zero
-              if cof ai == .one then
-                match pred ai with
-                | some ai' =>
+              if cof s == .one then
+                match pred s with
+                | some s' =>
                     if isZero a0 then
-                      -- a_i = a_i' + 1, a_0 = 0
-                      if n = 0 then some .zero
+                      -- s = s'+1，a = 0
+                      if n = 0 then
+                        some (toseq (pfx ++ [s'] ++ zeros ++ [a0]))
                       else
                         (fund (.phi args) (n - 1)).map fun xn =>
-                          .phi (pfx ++ [ai'] ++ [xn] ++ zeros)
+                          toseq (pfx ++ [s'] ++ [xn] ++ zeros)
                     else if cof a0 == .one then
-                      -- a_i = a_i' + 1, a_0 = a_0' + 1
+                      -- s = s'+1，a = a'+1
                       match pred a0 with
                       | some a0' =>
                           if n = 0 then
-                            some (.phi (pfx ++ [ai] ++ zeros ++ [a0']))
+                            some (addPT (toseq (pfx ++ [s'] ++ zeros ++ [a0'])) onePT)
                           else
                             (fund (.phi args) (n - 1)).map fun xn =>
-                              .phi (pfx ++ [ai'] ++ [xn] ++ zeros)
+                              toseq (pfx ++ [s'] ++ [xn] ++ zeros)
                       | none => none
                     else
-                      -- a_i = a_i' + 1, a_0 为极限
+                      -- s = s'+1，a 为极限
                       (fund a0 n).map fun a0n =>
-                        .phi (pfx ++ [ai] ++ zeros ++ [a0n])
+                        toseq (pfx ++ [s'] ++ zeros ++ [a0n])
                 | none => none
               else
-                -- a_i 为极限
-                (fund ai n).map fun ain =>
-                  .phi (pfx ++ [ain] ++ zeros ++ [a0])
+                -- s 为极限；文档此处写 `a[n]`，按二元版取固定的 `a`
+                (fund s n).map fun sn =>
+                  toseq (pfx ++ [sn] ++ zeros ++ [a0])
 
-/-- 比较指标表：先比长度，再从高位（表头）逐项比较。 -/
-def compareIdx (cmp : T → T → Bool) (xs ys : List T) : Ordering :=
-  if xs.length > ys.length then .gt
-  else if xs.length < ys.length then .lt
-  else
-    let rec go : List T → List T → Ordering
-      | [], [] => .eq
-      | x :: xs, y :: ys =>
-          if cmp x y then .gt
-          else if cmp y x then .lt
-          else go xs ys
-      | _, _ => .eq
-    go xs ys
+/-- 从表头开始的第一个不同位置。 -/
+def firstDiffAux : List T → List T → Nat → Option Nat
+  | [], [], _ => none
+  | x :: xs, y :: ys, k =>
+      if beqT x y then firstDiffAux xs ys (k + 1) else some k
+  | _, _, _ => none
 
-/-- 把单参数 `φ(a)` 看作 `φ(a, 0)`。 -/
-def normArgs (args : List T) : List T :=
-  if args.length == 1 then args ++ [.zero] else args
+/-- 从表头开始的第一个不同位置。 -/
+def firstDiff (xs ys : List T) : Option Nat := firstDiffAux xs ys 0
 
-/-- 项的序关系 `x > y`（文档第 6 条）。
-    指标表按“长度优先、再从高位逐项”比较；
-    这一实现等价于文档给出的 `▷` / `f` 递归。 -/
-partial def gt : T → T → Bool
-  | .zero, _ => false
-  | .add a b, .add c d =>
-      if gt a.toFT c.toFT then true
-      else if beqT a.toFT c.toFT then gt b d
-      else false
-  | .add a b, .phi ys => gt (.add a b) (.add (PT.phi ys) .zero)
-  | .add _ _, .zero => true
-  | .phi _, .zero => true
-  | .phi xs, .add c d => gt (.add (PT.phi xs) .zero) (.add c d)
-  | .phi xs, .phi ys =>
-      let nx := normArgs xs
-      let ny := normArgs ys
-      let ix := nx.dropLast
-      let iy := ny.dropLast
-      let agx := (nx.getLast?).getD .zero
-      let agy := (ny.getLast?).getD .zero
-      match compareIdx gt ix iy with
-      | .gt => gt (.phi xs) agy
-      | .lt => gt agx (.phi ys)
-      | .eq => gt agx agy
+/-- 两个列表逐项语法相等。 -/
+def allEqAux : List T → List T → Bool
+  | [], [] => true
+  | x :: xs, y :: ys => beqT x y && allEqAux xs ys
+  | _, _ => false
 
-/-- 主项的左序 `x ▷ y`（文档第 5 条）。 -/
-partial def tri : T → T → Bool
-  | .zero, _ => false
-  | _, .zero => true
-  | .add _ _, _ => false
-  | .phi _, .add _ _ => false
-  | .phi xs, .phi ys =>
-      if xs.length > ys.length then true
-      else if xs.length < ys.length then false
-      else
-        match xs, ys with
-        | [], [] => false
-        | x :: xs, y :: ys =>
-            if gt x y then true
-            else if beqT x y then tri (.phi xs) (.phi ys)
-            else false
-        | _, _ => false
+/-- 文档第 7 条的 `f`：把 `h` 放在 `base` 的第 `i` 位之后，其余位置补 0。 -/
+def phiInsert (base : List T) (i : Nat) (h : T) : T :=
+  toseq (base.take (i + 1) ++ [h] ++ List.replicate (base.length - i - 2) .zero)
+
+mutual
+  /-- 项的序关系 `x > y`（文档第 7 条）。
+      `φ` 对 `φ` 的比较按文档的 `▷` / `f` 替换递推实现；
+      `f` 的附加条件 `¬∃n∈i(…)` 视为选取 `i` 的说明，未单独检查。 -/
+  partial def gt : T → T → Bool
+    | .zero, _ => false
+    | _, .zero => true
+    | .add a b, .add c d =>
+        if gt a.toFT c.toFT then true
+        else if beqPT a c then gt b d
+        else false
+    | .add a b, .phi ys => gt (.add a b) (.add (PT.phi ys) .zero)
+    | .phi xs, .add c d => gt (.add (PT.phi xs) .zero) (.add c d)
+    | .phi xs, .phi ys =>
+        -- L1 = L2 且除末位外全部相同：比较末位
+        if beqArgs (xs.dropLast) (ys.dropLast) then
+          gt (seqLast xs) (seqLast ys)
+        else if tri (.phi xs) (.phi ys) then
+          match firstDiff xs ys with
+          | some i => gt (phiInsert ys i (.phi xs)) (.phi ys)
+          | none => false
+        else if tri (.phi ys) (.phi xs) then
+          match firstDiff ys xs with
+          | some i => gt (.phi xs) (phiInsert xs i (.phi ys))
+          | none => false
+        else false
+
+  /-- `x ▷ y`（文档第 6 条）：长度优先，最高位优先，
+      最高位相等时要求“恰有一个坐标不同且更大”。 -/
+  partial def tri : T → T → Bool
+    | .zero, _ => false
+    | _, .zero => true
+    | .add _ _, _ => false
+    | .phi _, .add _ _ => false
+    | .phi xs, .phi ys =>
+        if xs.length > ys.length then true
+        else if xs.length < ys.length then false
+        else
+          match xs, ys with
+          | [], [] => false
+          | x :: _, y :: _ =>
+              if gt x y then true
+              else if beqT x y then oneDiffGt xs ys
+              else false
+          | _, _ => false
+
+  /-- 恰好一个坐标不同，且该坐标上 `x_i > y_i`。 -/
+  partial def oneDiffGt : List T → List T → Bool
+    | [], [] => false
+    | x :: xs, y :: ys =>
+        if beqT x y then oneDiffGt xs ys
+        else gt x y && allEqAux xs ys
+    | _, _ => false
+end
 
 /-- `x ≥ y`。 -/
 def ge (x y : T) : Bool := !gt y x
@@ -477,25 +523,33 @@ mutual
     all_goals omega
 end
 
-/- 良构项集合 `OT`（文档第 7 条）。 -/
+/- 良构项集合 `OT`（文档第 9 条）。
+   `isOT` 是可计算的判定，`OT` 是它的命题形式。
+   第 2 条对应参数个数 ≥2：参数都在 `OT` 中、满足 `validArgs`、且 `φ(args) > 每个参数`。
+   第 3 条对应一元 `φ(a) = φ_a(0)`：只需 `a ∈ OT`。 -/
 mutual
-  def OT : T → Prop
-    | .zero => True
-    | .add a b => OTPT a ∧ OT b ∧ a ≠ .zero ∧ b ≠ .zero ∧ Ge a.toFT b
+  partial def isOT : T → Bool
+    | .zero => true
+    | .add a b =>
+        isOTPT a && isOT b && !isZero a.toFT && !isZero b && ge a.toFT b
     | .phi args =>
-        args ≠ [] ∧
-        (∀ t ∈ args, OT t) ∧
-        (isOneArgs args = true ∨
-          (∃ t ∈ args, t ≠ .zero) ∧ (∀ t ∈ args, Gt (.phi args) t))
+        validArgs args &&
+        args.all isOT &&
+        (args.length == 1 || args.all fun t => gt (.phi args) t)
 
-  def OTPT : PT → Prop
-    | .zero => True
+  partial def isOTPT : PT → Bool
+    | .zero => true
     | .phi args =>
-        args ≠ [] ∧
-        (∀ t ∈ args, OT t) ∧
-        (isOneArgs args = true ∨
-          (∃ t ∈ args, t ≠ .zero) ∧ (∀ t ∈ args, Gt (.phi args) t))
+        validArgs args &&
+        args.all isOT &&
+        (args.length == 1 || args.all fun t => gt (.phi args) t)
 end
+
+/-- `x ∈ OT`。 -/
+def OT (x : T) : Prop := isOT x = true
+
+/-- `p ∈ OT`。 -/
+def OTPT (p : PT) : Prop := isOTPT p = true
 
 end FinDim
 
